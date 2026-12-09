@@ -33,7 +33,20 @@ const status=document.querySelector('#status');
 const send=document.querySelector('#send');
 const reset=document.querySelector('#reset');
 let history=[];
-function show(role,text){const item=document.createElement('article');const label=document.createElement('strong');label.textContent=role==='user'?'Вы':'Dream the Muse';const body=document.createElement('p');body.textContent=text;item.append(label,body);log.append(item);}
+function show(role,text,parent=log){
+ const item=document.createElement('article');
+ const label=document.createElement('strong');
+ label.textContent=role==='user'?'Вы':'Dream the Muse';
+ const body=document.createElement('p');
+ body.textContent=text;
+ item.append(label,body);
+ parent.append(item);
+ if(parent===log)limitLog();
+}
+function limitLog(){
+ while(log.children.length>80)log.firstElementChild.remove();
+ log.scrollTop=log.scrollHeight;
+}
 reset.addEventListener('click',()=>{history=[];log.replaceChildren();status.textContent='Новый разговор начат.';input.focus();});
 form.addEventListener('submit',async(event)=>{
 event.preventDefault();const text=input.value.trim();if(!text||send.disabled)return;
@@ -46,7 +59,11 @@ const raw=await response.text();let data;
 try{data=JSON.parse(raw);}catch{throw new Error(`Сервер вернул не JSON (HTTP ${response.status}). Проверьте развёртывание API.`);}
 if(!response.ok)throw new Error(typeof data.error==='string'?data.error:`Ошибка HTTP ${response.status}`);
 if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('Сервер не вернул текст ответа.');
-show('user',text);show('assistant',data.reply);history=[...messages,{role:'assistant',content:data.reply}];input.value='';status.textContent=data.incomplete?'Ответ сокращён из-за лимита длины.':'';
+const fragment=document.createDocumentFragment();
+show('user',text,fragment);show('assistant',data.reply,fragment);
+log.append(fragment);limitLog();
+history=[...messages,{role:'assistant',content:data.reply}].slice(-16);
+input.value='';status.textContent=data.incomplete?'Ответ сокращён из-за лимита длины.':'';
 }catch(error){status.textContent=error.name==='TimeoutError'?'Время ожидания истекло. Повторите попытку.':error.message||'Не удалось связаться с API.';}
 finally{send.disabled=false;reset.disabled=false;}
 });

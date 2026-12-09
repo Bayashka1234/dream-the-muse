@@ -20,7 +20,14 @@ let history=[],busy=false;
 try{endpoint.value=localStorage.getItem('dream-muse-api-url')||'';}catch{}
 function viewport(){document.documentElement.style.setProperty('--app-height',Math.round(window.visualViewport?.height||innerHeight)+'px');}
 window.visualViewport?.addEventListener('resize',viewport);window.addEventListener('resize',viewport);viewport();
-function resize(){input.style.height='auto';input.style.height=Math.min(input.scrollHeight,130)+'px';}
+let resizeFrame=0;
+function resize(){
+ cancelAnimationFrame(resizeFrame);
+ resizeFrame=requestAnimationFrame(()=>{
+  input.style.height='auto';
+  input.style.height=Math.min(input.scrollHeight,130)+'px';
+ });
+}
 input.addEventListener('input',resize);resize();
 function add(role,text){const node=document.createElement('article');node.className=role;node.textContent=text;log.append(node);while(log.children.length>80)log.firstElementChild.remove();log.scrollTop=log.scrollHeight;}
 function lock(value){busy=value;for(const id of ['message','access','endpoint','send','reset','forget'])$(id).disabled=value;}
@@ -44,7 +51,7 @@ $('form').addEventListener('submit',async event=>{
   if(!response.ok){if(response.status===401)$('settings').open=true;throw Error(typeof data?.error==='string'?data.error:'HTTP '+response.status);}
   if(typeof data?.reply!=='string'||!data.reply.trim())throw Error('Сервер не вернул текст.');
   const reply=data.reply.trim();add('assistant',reply);
-  if(reply.length<=4000){history=[...messages,{role:'assistant',content:reply}];status.textContent=data.incomplete?'Ответ достиг лимита генерации.':'Ответ получен.';}
+  if(reply.length<=4000){history=[...messages,{role:'assistant',content:reply}].slice(-16);status.textContent=data.incomplete?'Ответ достиг лимита генерации.':'Ответ получен.';}
   else{history=[];status.textContent='Ответ получен. Контекст сброшен: ответ превышает лимит API.';}
  }catch(error){add('error',error.name==='AbortError'?'Время ожидания истекло. Сервер мог продолжить выполнение.':error instanceof TypeError?'Ошибка сети, CORS или перенаправления API.':error.message);input.value=content;resize();status.textContent='Текст восстановлен. Неудачная отправка не включена в контекст.';}
  finally{clearTimeout(timer);lock(false);}

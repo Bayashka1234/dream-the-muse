@@ -23,7 +23,10 @@ app.all('/api/chat', express.text({ type: 'application/json', limit: 40000 }),
   (req, res, next) => Promise.resolve(handler(req, res)).catch(next));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'API route not found.' }));
 // Serve only the HTML file, never expose the repository root or .env.
-app.get('/', (_req, res) => res.sendFile(indexFile));
+app.get('/', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
+  res.sendFile(indexFile);
+});
 app.use((_req, res) => res.status(404).send('Not found.'));
 app.use((error, req, res, next) => {
   if (res.headersSent) return next(error);
